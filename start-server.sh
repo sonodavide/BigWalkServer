@@ -19,6 +19,11 @@ export WINEARCH=win64 WINEDEBUG=-all
 export WINEDLLOVERRIDES="winhttp=n,b;mscoree=;mshtml="
 mkdir -p "$HERE/run"
 echo 1478500 > "$GAME_DIR/steam_appid.txt"
+# Keep the installed plugin in step with the one in this folder (after a git pull, for example).
+if [ -f "$HERE/plugin/BigWalkServer.dll" ]; then
+  mkdir -p "$GAME_DIR/BepInEx/plugins/BigWalkServer"
+  cp "$HERE/plugin/BigWalkServer.dll" "$GAME_DIR/BepInEx/plugins/BigWalkServer/"
+fi
 
 args=(-batchmode -nographics -dedicated -nosteam -port "$PORT" -players "$PLAYERS" -maxplayers "$MAXPLAYERS" -world "$WORLD" -tickrate "$TICKRATE" -idlefps "$IDLEFPS"
       -logFile "$(winepath -w "$HERE/run/unity.log" 2>/dev/null || echo 'Z:\tmp\bigwalk-unity.log')")

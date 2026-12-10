@@ -21,5 +21,7 @@
   </ItemGroup>
   <Target Name="Deploy" AfterTargets="Build">
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(GameDir)/BepInEx/plugins/BigWalkServer" />
+    <!-- The committed copy that install.sh and start-server.sh use. -->
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(MSBuildThisFileDirectory)../plugin" />
   </Target>
 </Project>

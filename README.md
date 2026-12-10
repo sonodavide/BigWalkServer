@@ -32,75 +32,63 @@ ARM servers (for example Oracle's free tier) are not supported: they would need 
 
 ## Installation
 
-The steps below put everything in `/opt/bigwalk`, run by a user called `bigwalk`. Any folder works.
+```sh
+# 1. Wine (and Xvfb, for servers without a display)
+sudo apt install wine64 xvfb                      # Debian / Ubuntu
+# sudo dnf install wine xorg-x11-server-Xvfb      # Fedora
 
-### 1. Install Wine and Xvfb
+# 2. This repository
+git clone https://github.com/sonodavide/BigWalkServer.git
+cd BigWalkServer
+
+# 3. The game: put the Big Walk folder here as ./game  (so ./game/Big Walk.exe exists)
+#    from a PC:  scp -r ".../steamapps/common/Big Walk" user@server:BigWalkServer/game
+#    (or skip it: with SteamCMD installed, the installer offers to download it)
+
+# 4. Install: BepInEx, the plugin, your settings (asks world name, password, players)
+./install.sh
+
+# 5. Start it as a service that also starts at boot
+sudo ./install.sh --service
+```
+
+Then open **UDP 7777** in the server's firewall, and in your provider's firewall if it has one
+(`sudo ufw allow 7777/udp`, or `sudo firewall-cmd --permanent --add-port=7777/udp && sudo firewall-cmd --reload`).
+
+The **first start takes several minutes** while BepInEx prepares itself; later starts take about a minute.
+The server is up when its log says `SERVER READY`:
 
 ```sh
-# Debian / Ubuntu
-sudo apt install wine64 xvfb
-# Fedora
-sudo dnf install wine xorg-x11-server-Xvfb
+tail -f game/BepInEx/LogOutput.log
 ```
 
-### 2. Get this repository
+Without the service: `./start-server.sh` to start, `./stop-server.sh` to save and stop.
+With it: `sudo systemctl stop|start|restart bigwalk-server`, logs with `journalctl -u bigwalk-server -f`.
 
-```sh
-sudo useradd -m bigwalk
-sudo mkdir /opt/bigwalk && sudo chown bigwalk: /opt/bigwalk
-sudo -u bigwalk git clone https://github.com/sonodavide/BigWalkServer.git /opt/bigwalk
-```
+The server and the players must run **the same game version**: when Big Walk updates, update `./game` too
+(see [When the game updates](#when-the-game-updates)).
 
-### 3. Copy the game
+### What install.sh does
 
-Put the whole game folder at `/opt/bigwalk/game`, so that `/opt/bigwalk/game/Big Walk.exe` exists. Either:
+1. Checks that Wine is installed.
+2. Checks the game folder (or downloads it with SteamCMD, `+@sSteamCmdForcePlatformType windows`, app 1478500).
+3. Downloads [BepInEx 6 be.755 for IL2CPP x64](https://builds.bepinex.dev/projects/bepinex_be/755/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.755%2B3fab71a.zip),
+   checks its SHA-256 and unzips it into `./game`.
+4. Copies `plugin/BigWalkServer.dll` to `game/BepInEx/plugins/BigWalkServer/`.
+5. Writes `server.env` from your answers.
+6. Creates the Wine prefix in `./run/prefix`.
 
-- copy it from a PC where Big Walk is installed (`...\Steam\steamapps\common\Big Walk`), or
-- download it on the server with [SteamCMD](https://developer.valvesoftware.com/wiki/SteamCMD), using an account that owns the game:
-  ```sh
-  steamcmd +@sSteamCmdForcePlatformType windows +force_install_dir /opt/bigwalk/game \
-           +login YOUR_STEAM_USER +app_update 1478500 validate +quit
-  ```
+`sudo ./install.sh --service` writes `/etc/systemd/system/bigwalk-server.service` (run as the user who called sudo,
+from this folder) and starts it. You can do all of this by hand too; the scripts are short.
 
-The server and the players must run **the same game version**. Turn off automatic updates on the server
-and update it when your friends' games update.
+### Settings
 
-### 4. Install BepInEx 6 (bleeding edge, build 755)
-
-Download **[BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.755](https://builds.bepinex.dev/projects/bepinex_be/755/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.755%2B3fab71a.zip)**
-and unzip it into the game folder:
-
-```sh
-cd /opt/bigwalk/game
-curl -L -o /tmp/bepinex.zip "https://builds.bepinex.dev/projects/bepinex_be/755/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.755%2B3fab71a.zip"
-unzip -o /tmp/bepinex.zip
-```
-
-`winhttp.dll`, `doorstop_config.ini`, `dotnet/` and `BepInEx/` should now sit next to `Big Walk.exe`.
-
-### 5. Install the plugin
-
-Put `BigWalkServer.dll` (from [Releases](https://github.com/sonodavide/BigWalkServer/releases), or
-[built from source](#building-from-source)) here:
-
-```
-/opt/bigwalk/game/BepInEx/plugins/BigWalkServer/BigWalkServer.dll
-```
-
-The plugin does nothing unless the game is started with `-dedicated`, so it is harmless in a normal game install.
-
-### 6. Configure
-
-```sh
-cd /opt/bigwalk
-cp server.env.example server.env
-nano server.env
-```
+All in `server.env` (created by `install.sh`; see `server.env.example`). Restart the server after changing it.
 
 | Setting | Default | Meaning |
 |---|---|---|
 | `WORLD` | `Server World` | Save slot to host. Created on first start if it doesn't exist. |
-| `PASSWORD` | *(none)* | What friends type to join. Set one: without it anyone who finds the port can join. |
+| `PASSWORD` | *(random)* | What friends type to join. |
 | `PLAYERS` | `4` | 2, 3 or 4: which puzzle versions the world uses (4 is the game's "4+"). |
 | `MAXPLAYERS` | same as `PLAYERS` | How many people can be connected at once. The `[Server]` player does not take a slot. |
 | `PORT` | `7777` | UDP port. |
@@ -110,47 +98,12 @@ nano server.env
 Advanced settings (autosave interval, physics rate, status log interval) are in
 `game/BepInEx/config/bigwalk.server.cfg`, created on first start. Values from `server.env` win over that file.
 
-### 7. Open the port
-
-Allow **UDP 7777** (or your `PORT`) in the server's firewall, and in your provider's firewall or security group if it has one.
-
-```sh
-sudo ufw allow 7777/udp                                          # ufw
-sudo firewall-cmd --permanent --add-port=7777/udp && sudo firewall-cmd --reload   # firewalld
-```
-
-### 8. First start
-
-```sh
-sudo -u bigwalk /opt/bigwalk/start-server.sh
-```
-
-The **first start takes several minutes**: BepInEx generates its interop assemblies from the game. Later starts take
-about a minute. The server is up when the log shows `SERVER READY`:
-
-```sh
-tail -f /opt/bigwalk/game/BepInEx/LogOutput.log
-```
-
-Stop it with `Ctrl+C`, or cleanly (it saves first) with `./stop-server.sh` from another terminal.
-
-### 9. Run it as a service
-
-```sh
-sudo cp /opt/bigwalk/contrib/bigwalk-server.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now bigwalk-server
-journalctl -u bigwalk-server -f
-```
-
-`systemctl stop bigwalk-server` saves the world before quitting.
-
 ## Your worlds
 
 Saves live in the server's Wine prefix:
 
 ```
-/opt/bigwalk/run/prefix/drive_c/users/bigwalk/AppData/LocalLow/House House/Big Walk/user_data/save_games/
+run/prefix/drive_c/users/<your user>/AppData/LocalLow/House House/Big Walk/user_data/save_games/
 ```
 
 To host a world you already played, copy its `save_<name>_<id>.sav` there from your PC
@@ -176,7 +129,7 @@ Commands are not shown to other players.
 
 ## When the game updates
 
-1. Update the game files on the server (step 3).
+1. Update the game files in `./game` on the server (copy them again, or re-run SteamCMD).
 2. Start the server: BepInEx notices the new game version and regenerates its files (slow first start again).
 3. If the log shows `Patch target not found` or the server never gets to `SERVER READY`, the update changed something
    the plugin relies on: open an issue with the log.
@@ -191,7 +144,9 @@ cd mod
 dotnet build -c Release -p:GameDir=/path/to/game
 ```
 
-The DLL is built to `mod/bin/Release/net6.0/BigWalkServer.dll` and copied into `<GameDir>/BepInEx/plugins/BigWalkServer/`.
+The build also copies the DLL to `plugin/BigWalkServer.dll` (the committed copy that `install.sh` and
+`start-server.sh` use) and into `<GameDir>/BepInEx/plugins/BigWalkServer/`. Commit `plugin/BigWalkServer.dll` together
+with the source change; on the server a `git pull` and a restart are then enough to update.
 
 `tools/dump` is a small helper that lists the game's classes and methods from the interop assemblies, for
 finding new patch targets after a game update:

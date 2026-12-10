@@ -1,6 +1,6 @@
 # Big Walk Server
 
-A headless **dedicated server for [Big Walk](https://store.steampowered.com/app/1478500/)**, running on a Linux machine with Wine.
+A headless **dedicated server for [Big Walk](https://store.steampowered.com/app/1478500/)**, running on a Linux machine with Wine, or natively on [Windows](#windows).
 It is a small [BepInEx](https://github.com/BepInEx/BepInEx) plugin plus a few scripts: the game boots without Steam
 and without graphics, loads your world and hosts it over plain IP (the game's own Mirror/KCP transport, UDP 7777).
 Friends join by IP address and password.
@@ -23,9 +23,9 @@ The world, saves and progress all live on the server.
 
 ## What you need
 
-- A **Linux x86_64** machine (a VPS is fine). No GPU needed.
+- A **Linux x86_64** machine (a VPS is fine) or a **Windows 10/11** PC. No GPU needed.
 - About **3 GB of free RAM** (the server uses about 2.6 GB) and **5 GB of disk**.
-- **Wine** (tested with Wine 11) and, if the machine has no display, **Xvfb**.
+- On Linux: **Wine** (tested with Wine 11) and, if the machine has no display, **Xvfb**. On Windows nothing else.
 - **Your own copy of Big Walk** (the Windows build from Steam). This project does not include the game.
 
 ARM servers (for example Oracle's free tier) are not supported: they would need Box64 on top of Wine.
@@ -101,6 +101,35 @@ All in `server.env` (created by `install.sh`; see `server.env.example`). Restart
 Advanced settings (autosave interval, physics rate, status log interval) are in
 `game/BepInEx/config/bigwalk.server.cfg`, created on first start. Values from `server.env` win over that file.
 
+## Windows
+
+The server also runs natively on Windows, without Wine. The scripts are in `windows\` and use the same
+`server.env` and settings as on Linux.
+
+1. Get this repository (`git clone`, or *Code > Download ZIP* and unzip it).
+2. Copy the Big Walk game folder into it as `game\`, so `game\Big Walk.exe` exists (in Steam: right-click Big Walk >
+   Manage > Browse local files). Use a copy, not the Steam folder itself: BepInEx would load in the Big Walk you play
+   with too. If `game\` is missing, the installer offers to copy it from Steam.
+3. Double-click **`windows\install.bat`**: it installs BepInEx and the plugin and asks the world name, password and players.
+4. Double-click **`windows\start-server.bat`**. The window shows the log; the server is up when it says `SERVER READY`
+   (the first start takes several minutes). To stop: **Ctrl+C** in that window, or `windows\stop-server.bat`
+   (both save the world first).
+
+Options, from a Command Prompt in the repository folder:
+
+- `windows\install.bat -Task` starts the server hidden every time you log on to Windows (a Scheduled Task
+  "Big Walk Server"), and starts it now. Stop it with `windows\stop-server.bat`, remove it with `-RemoveTask`.
+  It runs only while you are logged on: a logoff or shutdown ends it without the final save (it autosaves every 2 minutes).
+- `windows\install.bat -Firewall` allows the UDP port in Windows Firewall. It needs an administrator window;
+  otherwise it prints the command to run in one. For friends over the internet, also forward the UDP port on your router.
+  If Windows asks whether to allow `Big Walk.exe` on the network, choose *Allow*: cancelling adds a rule that blocks it.
+
+The worlds are kept in `saves\` (`SAVE_DIR`). This matters on Windows: the game's own folder,
+`%USERPROFILE%\AppData\LocalLow\House House\Big Walk\user_data\save_games`, is the one your own Big Walk uses;
+the plugin's `-savedir` keeps the server's worlds apart, so no separate Windows user is needed.
+Logs: `game\BepInEx\LogOutput.log` and `run\unity.log`. `start-server` turns off BepInEx's own console window
+(`[Logging.Console]` in `game\BepInEx\config\BepInEx.cfg`), because closing it would kill the server without saving.
+
 ## Your worlds
 
 The server keeps its worlds in **`./saves`** (change it with `SAVE_DIR` in `server.env`), apart from any normal
@@ -170,7 +199,7 @@ The plugin patches the game with Harmony, only when started with `-dedicated`:
 - **Quiet background work:** Steam presence, the friends list and the Epic lobby are switched off.
 - **Own save folder:** redirects the game's save folder (`SavePlatform.GetSaveGameFolder`/`GetPathForName`) to `SAVE_DIR`.
 - **Server housekeeping:** freezes and names the host player, mutes voice decoding on the server, lowers the frame
-  rate when nobody is online, saves periodically, and quits cleanly when `stop-server.sh` asks.
+  rate when nobody is online, saves periodically, and quits cleanly when `stop-server.sh` (or `stop-server.bat`) asks.
 
 ## Credits
 

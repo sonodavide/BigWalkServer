@@ -1,0 +1,5 @@
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.sh  text eol=lf
+# Read by bash (install.sh copies it into server.env)
+server.env.example text eol=lf

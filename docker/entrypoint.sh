@@ -60,6 +60,15 @@ else
   say "BepInEx installed."
 fi
 
+# No BepInEx console: in a container Wine has no terminal to give it, and its first write fails with
+# "IOException: Invalid handle", which ends the game. The log still reaches docker logs through LogOutput.log.
+CFG="$GAME_DIR/BepInEx/config/BepInEx.cfg"
+if [ -f "$CFG" ]; then
+  sed -i '/^\[Logging\.Console\]/,/^\[/ s/^Enabled = true/Enabled = false/' "$CFG"
+else
+  mkdir -p "$(dirname "$CFG")"; printf '[Logging.Console]\nEnabled = false\n' > "$CFG"
+fi
+
 # ---------------------------------------------------------------- leftovers from a previous run
 # The container's /tmp survives a restart: drop stale X and wineserver locks. Only as PID 1 (in the container),
 # where nothing else runs yet; never on a host.

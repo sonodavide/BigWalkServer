@@ -27,17 +27,42 @@ if [ -f "$HERE/plugin/BigWalkServer.dll" ]; then
   cp "$HERE/plugin/BigWalkServer.dll" "$GAME_DIR/BepInEx/plugins/BigWalkServer/"
 fi
 
-SAVE_DIR_WIN="$(winepath -w "$SAVE_DIR" 2>/dev/null)" || { echo "winepath failed for $SAVE_DIR" >&2; exit 1; }
-args=(-batchmode -nographics -dedicated -nosteam -port "$PORT" -players "$PLAYERS" -maxplayers "$MAXPLAYERS" -world "$WORLD" -savedir "$SAVE_DIR_WIN" -tickrate "$TICKRATE" -idlefps "$IDLEFPS"
+args=(-batchmode -nographics -dedicated -nosteam -port "$PORT" -players "$PLAYERS" -maxplayers "$MAXPLAYERS" -world "$WORLD" -tickrate "$TICKRATE" -idlefps "$IDLEFPS"
       -logFile "$(winepath -w "$RUN_DIR/unity.log" 2>/dev/null || echo 'Z:\tmp\bigwalk-unity.log')")
 [ -n "$PASSWORD" ] && args+=(-password "$PASSWORD")
+# winepath started a wineserver (and on the first run created the prefix). Let it exit: the prefix is then complete,
+# and with no display the game must not join it ("Failed to create batch mode window" under xvfb-run).
+wineserver -w
+
+# Worlds in SAVE_DIR: the game's own save folder in the prefix becomes a link to it, so every read, write and
+# backup of the game lands there. (The plugin's -savedir is not used: IL2CPP inlined the game's folder lookup.)
+SAVE_DIR="$(cd "$SAVE_DIR" && pwd)"
+users="$WINEPREFIX/drive_c/users"
+profile="$users/${USER:-$(id -un)}"
+if [ ! -d "$profile" ]; then   # Wine named the profile otherwise: take the one that is not Public
+  for d in "$users"/*/; do d="${d%/}"; if [ "${d##*/}" != Public ] && [ -d "$d" ]; then profile="$d"; fi; done
+fi
+[ -d "$profile" ] || { echo "No user folder in $users: cannot link the save folder." >&2; exit 1; }
+games="$profile/AppData/LocalLow/House House/Big Walk/user_data/save_games"
+if [ ! -L "$games" ] || [ "$(readlink "$games")" != "$SAVE_DIR" ]; then
+  mkdir -p "$(dirname "$games")"
+  if [ -d "$games" ] && [ ! -L "$games" ]; then
+    # Worlds from before (or a prefix copied from elsewhere): move them into SAVE_DIR, never over a file there.
+    for f in "$games"/* "$games"/.[!.]*; do
+      if [ -e "$f" ] && [ ! -e "$SAVE_DIR/${f##*/}" ]; then mv "$f" "$SAVE_DIR"/; fi
+    done
+    if ! rmdir "$games" 2>/dev/null; then
+      old="$games.old-$(date +%Y%m%d-%H%M%S)"; mv "$games" "$old"
+      echo "Some files were already in $SAVE_DIR under the same name; the old copies are in $old" >&2
+    fi
+  fi
+  ln -sfn "$SAVE_DIR" "$games"
+fi
+echo "Saves folder: $SAVE_DIR"
 
 cd "$GAME_DIR"
 # Wine needs a display even in batch mode on some setups; use Xvfb when there is none.
 if [ -z "${DISPLAY:-}" ] && [ -z "${WAYLAND_DISPLAY:-}" ] && command -v xvfb-run >/dev/null; then
-  # winepath above started a wineserver with no display. The game would join it, and Unity then fails with
-  # "Failed to create batch mode window": let that wineserver exit first, so the game starts one under Xvfb.
-  wineserver -w
   exec xvfb-run -a wine "Big Walk.exe" "${args[@]}"
 fi
 exec wine "Big Walk.exe" "${args[@]}"

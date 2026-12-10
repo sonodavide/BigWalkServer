@@ -89,6 +89,7 @@ fi
 
 # ---------------------------------------------------------------- server
 say "Starting the server (world '${WORLD:-Server World}', UDP ${PORT:-7777}). The first start takes several minutes."
+say "Worlds are kept in $SAVE_DIR (./data/saves on the host)."
 say "Wine output goes to $WINE_LOG; the BepInEx log follows."
 # The BepInEx log is the server's log; Wine's own output is mostly noise and goes to a file (shown here on failure).
 tail -n +1 -F "$LOG" 2>/dev/null &

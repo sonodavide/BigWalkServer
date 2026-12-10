@@ -109,7 +109,8 @@ Big Walk install on the same machine. One file per world: `save_<name>_<id>.sav`
 - **Play a world you already have:** copy its `save_<name>_<id>.sav` into `./saves` and set `WORLD` to its name.
   On a Windows PC the game keeps them in `%USERPROFILE%\AppData\LocalLow\House House\Big Walk\user_data\save_games\`.
 - **Back up:** copy `./saves`. The server saves every 2 minutes and when it stops.
-- At start the log shows where it saves: `Saves folder: ...`.
+- Worlds the server saved before this folder existed (in its Wine prefix) are moved here on the next start.
+- At start `start-server.sh` prints where it saves: `Saves folder: ...`.
 
 ## The `[Server]` player
 
@@ -168,7 +169,8 @@ The plugin patches the game with Harmony, only when started with `-dedicated`:
 - **Host over IP:** turns on the game's own auto-host mode, forces the IP transport, picks or creates the world,
   and sets the port, an IPv4 socket (what works under Wine), the password and the connection limit right before Mirror starts listening.
 - **Quiet background work:** Steam presence, the friends list and the Epic lobby are switched off.
-- **Own save folder:** redirects the game's save folder (`SavePlatform.GetSaveGameFolder`/`GetPathForName`) to `SAVE_DIR`.
+- **Own save folder** (done by `start-server.sh`, not the plugin): the game's save folder inside the Wine prefix
+  is a link to `SAVE_DIR`. IL2CPP inlined the game's folder lookup (`SavePlatform.GetSaveGameFolder`), so a patch cannot move it.
 - **Server housekeeping:** freezes and names the host player, mutes voice decoding on the server, lowers the frame
   rate when nobody is online, saves periodically, and quits cleanly when `stop-server.sh` asks.
 

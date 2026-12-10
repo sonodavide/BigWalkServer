@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Big Walk dedicated server (Wine + BepInEx + BigWalkServer plugin).
+# Settings come from the environment, or from server.env next to this script.
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+[ -f "$HERE/server.env" ] && . "$HERE/server.env"
+
+GAME_DIR="${GAME_DIR:-$HERE/game}"
+export WINEPREFIX="${WINEPREFIX:-$HERE/run/prefix}"
+PORT="${PORT:-7777}"
+PASSWORD="${PASSWORD:-}"
+PLAYERS="${PLAYERS:-4}"          # 2-4: what the world is tuned for
+MAXPLAYERS="${MAXPLAYERS:-$PLAYERS}"   # people who can connect at once (the server itself not counted)
+WORLD="${WORLD:-Server World}"   # created if it doesn't exist
+TICKRATE="${TICKRATE:-60}"       # server fps while players are online (network sends at 60/s need 60)
+IDLEFPS="${IDLEFPS:-5}"          # server fps while nobody is online (0 = off)
+
+export WINEARCH=win64 WINEDEBUG=-all
+export WINEDLLOVERRIDES="winhttp=n,b;mscoree=;mshtml="
+mkdir -p "$HERE/run"
+echo 1478500 > "$GAME_DIR/steam_appid.txt"
+
+args=(-batchmode -nographics -dedicated -nosteam -port "$PORT" -players "$PLAYERS" -maxplayers "$MAXPLAYERS" -world "$WORLD" -tickrate "$TICKRATE" -idlefps "$IDLEFPS"
+      -logFile "$(winepath -w "$HERE/run/unity.log" 2>/dev/null || echo 'Z:\tmp\bigwalk-unity.log')")
+[ -n "$PASSWORD" ] && args+=(-password "$PASSWORD")
+
+cd "$GAME_DIR"
+# Wine needs a display even in batch mode on some setups; use Xvfb when there is none.
+if [ -z "${DISPLAY:-}" ] && [ -z "${WAYLAND_DISPLAY:-}" ] && command -v xvfb-run >/dev/null; then
+  exec xvfb-run -a wine "Big Walk.exe" "${args[@]}"
+fi
+exec wine "Big Walk.exe" "${args[@]}"

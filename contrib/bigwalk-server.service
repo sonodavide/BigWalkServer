@@ -1,0 +1,21 @@
+# Big Walk dedicated server as a systemd service.
+# Install: copy to /etc/systemd/system/bigwalk-server.service, adjust User and paths, then
+#   sudo systemctl daemon-reload && sudo systemctl enable --now bigwalk-server
+[Unit]
+Description=Big Walk dedicated server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=bigwalk
+WorkingDirectory=/opt/bigwalk
+ExecStart=/opt/bigwalk/start-server.sh
+# Saves the world and quits cleanly instead of killing Wine mid-save.
+ExecStop=/opt/bigwalk/stop-server.sh
+TimeoutStopSec=90
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

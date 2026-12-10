@@ -1,0 +1,18 @@
+# Game files, BepInEx and its generated interop assemblies (derived from the game: never commit)
+game/
+# Wine prefixes, logs and saves from local runs
+run/
+server.env
+*.apk
+
+# Build output
+bin/
+obj/
+tools/*/out/
+# Type listings generated from the game's interop assemblies
+tools/types-*.txt
+
+*.log
+.vscode/
+.idea/
+*.user

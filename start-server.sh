@@ -34,6 +34,9 @@ args=(-batchmode -nographics -dedicated -nosteam -port "$PORT" -players "$PLAYER
 cd "$GAME_DIR"
 # Wine needs a display even in batch mode on some setups; use Xvfb when there is none.
 if [ -z "${DISPLAY:-}" ] && [ -z "${WAYLAND_DISPLAY:-}" ] && command -v xvfb-run >/dev/null; then
+  # winepath above started a wineserver with no display. The game would join it, and Unity then fails with
+  # "Failed to create batch mode window": let that wineserver exit first, so the game starts one under Xvfb.
+  wineserver -w
   exec xvfb-run -a wine "Big Walk.exe" "${args[@]}"
 fi
 exec wine "Big Walk.exe" "${args[@]}"

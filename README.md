@@ -5,8 +5,8 @@ It is a small [BepInEx](https://github.com/BepInEx/BepInEx) plugin plus a few sc
 and without graphics, loads your world and hosts it over plain IP (the game's own Mirror/KCP transport, UDP 7777).
 Friends join by IP address and password.
 
-> **Status: early (v0.3.0).** Tested so far: the server boots, loads or creates a world, saves on its own and
-> on stop, and a player joined it over LAN with N2NDirectConnect. Not tested yet: the chat commands, and that
+> **Status: early (v0.4.0).** Tested so far: the server boots, loads or creates a world, saves on its own and
+> on stop, and a player joined it over LAN with N2NDirectConnect. Not tested yet: the chat commands, the `./saves` folder, and that
 > a wrong password is actually refused. Please report what works for you.
 
 ## How players join
@@ -93,6 +93,7 @@ All in `server.env` (created by `install.sh`; see `server.env.example`). Restart
 | `PLAYERS` | `4` | 2, 3 or 4: which puzzle versions the world uses (4 is the game's "4+"). |
 | `MAXPLAYERS` | same as `PLAYERS` | How many people can be connected at once. The `[Server]` player does not take a slot. |
 | `PORT` | `7777` | UDP port. |
+| `SAVE_DIR` | `./saves` | Folder for the worlds. |
 | `TICKRATE` | `60` | Server frames per second while players are online. The server sends 60 network updates per second (to match KamRah's Direct Connect), which needs 60 fps; lower saves CPU but movement gets less smooth. |
 | `IDLEFPS` | `5` | Frames per second while nobody is online. |
 
@@ -101,15 +102,13 @@ Advanced settings (autosave interval, physics rate, status log interval) are in
 
 ## Your worlds
 
-Saves live in the server's Wine prefix:
+The server keeps its worlds in **`./saves`** (change it with `SAVE_DIR` in `server.env`), apart from any normal
+Big Walk install on the same machine. One file per world: `save_<name>_<id>.sav`, plus a `.bak` the game keeps.
 
-```
-run/prefix/drive_c/users/<your user>/AppData/LocalLow/House House/Big Walk/user_data/save_games/
-```
-
-To host a world you already played, copy its `save_<name>_<id>.sav` there from your PC
-(`%USERPROFILE%\AppData\LocalLow\House House\Big Walk\user_data\save_games\`), then set `WORLD` to its name.
-The server saves every 2 minutes and when it stops. Back that folder up now and then.
+- **Play a world you already have:** copy its `save_<name>_<id>.sav` into `./saves` and set `WORLD` to its name.
+  On a Windows PC the game keeps them in `%USERPROFILE%\AppData\LocalLow\House House\Big Walk\user_data\save_games\`.
+- **Back up:** copy `./saves`. The server saves every 2 minutes and when it stops.
+- At start the log shows where it saves: `Saves folder: ...`.
 
 ## The `[Server]` player
 
@@ -168,6 +167,7 @@ The plugin patches the game with Harmony, only when started with `-dedicated`:
 - **Host over IP:** turns on the game's own auto-host mode, forces the IP transport, picks or creates the world,
   and sets the port, an IPv4 socket (what works under Wine), the password and the connection limit right before Mirror starts listening.
 - **Quiet background work:** Steam presence, the friends list and the Epic lobby are switched off.
+- **Own save folder:** redirects the game's save folder (`SavePlatform.GetSaveGameFolder`/`GetPathForName`) to `SAVE_DIR`.
 - **Server housekeeping:** freezes and names the host player, mutes voice decoding on the server, lowers the frame
   rate when nobody is online, saves periodically, and quits cleanly when `stop-server.sh` asks.
 

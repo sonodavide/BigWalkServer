@@ -13,11 +13,12 @@ PLAYERS="${PLAYERS:-4}"          # 2-4: what the world is tuned for
 MAXPLAYERS="${MAXPLAYERS:-$PLAYERS}"   # people who can connect at once (the server itself not counted)
 WORLD="${WORLD:-Server World}"   # created if it doesn't exist
 TICKRATE="${TICKRATE:-60}"       # server fps while players are online (network sends at 60/s need 60)
+SAVE_DIR="${SAVE_DIR:-$HERE/saves}"   # where the worlds are kept
 IDLEFPS="${IDLEFPS:-5}"          # server fps while nobody is online (0 = off)
 
 export WINEARCH=win64 WINEDEBUG=-all
 export WINEDLLOVERRIDES="winhttp=n,b;mscoree=;mshtml="
-mkdir -p "$HERE/run"
+mkdir -p "$HERE/run" "$SAVE_DIR"
 echo 1478500 > "$GAME_DIR/steam_appid.txt"
 # Keep the installed plugin in step with the one in this folder (after a git pull, for example).
 if [ -f "$HERE/plugin/BigWalkServer.dll" ]; then
@@ -25,7 +26,8 @@ if [ -f "$HERE/plugin/BigWalkServer.dll" ]; then
   cp "$HERE/plugin/BigWalkServer.dll" "$GAME_DIR/BepInEx/plugins/BigWalkServer/"
 fi
 
-args=(-batchmode -nographics -dedicated -nosteam -port "$PORT" -players "$PLAYERS" -maxplayers "$MAXPLAYERS" -world "$WORLD" -tickrate "$TICKRATE" -idlefps "$IDLEFPS"
+SAVE_DIR_WIN="$(winepath -w "$SAVE_DIR" 2>/dev/null)" || { echo "winepath failed for $SAVE_DIR" >&2; exit 1; }
+args=(-batchmode -nographics -dedicated -nosteam -port "$PORT" -players "$PLAYERS" -maxplayers "$MAXPLAYERS" -world "$WORLD" -savedir "$SAVE_DIR_WIN" -tickrate "$TICKRATE" -idlefps "$IDLEFPS"
       -logFile "$(winepath -w "$HERE/run/unity.log" 2>/dev/null || echo 'Z:\tmp\bigwalk-unity.log')")
 [ -n "$PASSWORD" ] && args+=(-password "$PASSWORD")
 

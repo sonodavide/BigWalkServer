@@ -21,7 +21,7 @@ public class Plugin : BasePlugin
 {
     public const string Guid = "bigwalk.server";
     public const string Name = "Big Walk Server";
-    public const string Version = "0.3.0";
+    public const string Version = "0.4.0";
 
     internal static ManualLogSource L;
 
@@ -34,6 +34,7 @@ public class Plugin : BasePlugin
     internal static int Players;      // 2..4: what the world is tuned for (the game's PlayerCount)
     internal static int MaxPlayers;   // connection limit
     internal static string World;     // save slot name
+    internal static string SaveDir;   // where worlds are saved (null = the game's own folder)
     internal static int TickRate;
     internal static int PhysicsHz;
     internal static int IdleFps;
@@ -58,6 +59,7 @@ public class Plugin : BasePlugin
         var cPassword = Config.Bind("Server", "Password", "", "Server password, empty = none (-password X).");
         var cPlayers = Config.Bind("Server", "Players", 4, "Player count the world is tuned for, 2-4 (-players N).");
         var cMax = Config.Bind("Server", "MaxPlayers", 0, "Most players connected at once, not counting the server itself (-maxplayers N). 0 = same as Players.");
+        var cSaveDir = Config.Bind("Server", "SaveDir", "", "Folder for the server's worlds, as a Windows path (-savedir). Empty = the game's usual AppData folder.");
         var cWorld = Config.Bind("Server", "World", "", "Save slot to host, created if missing (-world \"Name\"). Empty = most recent.");
         var cTick = Config.Bind("Performance", "TickRate", 60, "Server frame rate while players are online (-tickrate N). The server sends at most one network update per frame, so below 60 it can't keep up with the 60/s send rate.");
         var cPhys = Config.Bind("Performance", "PhysicsHz", 30, "Physics steps per second (Unity default 50). 0 = leave the game's value.");
@@ -81,6 +83,7 @@ public class Plugin : BasePlugin
         MaxPlayers = ArgInt(args, "-maxplayers", cMax.Value);
         if (MaxPlayers <= 0) MaxPlayers = Players;
         World = ArgStr(args, "-world", cWorld.Value);
+        SaveDir = Dedicated ? ArgStr(args, "-savedir", cSaveDir.Value) : null;
         TickRate = ArgInt(args, "-tickrate", cTick.Value);
         TestSeconds = ArgInt(args, "-testseconds", 20);
         PhysicsHz = ArgInt(args, "-physicshz", cPhys.Value);

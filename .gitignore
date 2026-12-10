@@ -2,6 +2,7 @@
 game/
 # Wine prefixes, logs and saves from local runs
 run/
+saves/
 server.env
 *.apk
 

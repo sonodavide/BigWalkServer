@@ -57,6 +57,12 @@ internal static class Patches
             Pre(typeof(NetworkMinder), nameof(NetworkMinder.SetServerPassword), nameof(KeepOurPassword));
             Post(typeof(HouseNetworkManager), nameof(HouseNetworkManager.OnServerAddPlayer), nameof(AfterAddPlayer));
 
+            // Worlds in our own folder (-savedir) instead of the game's AppData folder.
+            Patch(typeof(SavePlatform), nameof(SavePlatform.GetSaveGameFolder), null,
+                  new HarmonyMethod(typeof(SaveFolder).GetMethod(nameof(SaveFolder.RedirectFolder))));
+            Patch(typeof(SavePlatform), nameof(SavePlatform.GetPathForName), null,
+                  new HarmonyMethod(typeof(SaveFolder).GetMethod(nameof(SaveFolder.RedirectFile))));
+
             // Chat commands (!tp, !follow, !stay) for the [Server] player.
             Patch(typeof(PlayerNetworking), "UserCode_CmdSendTextChatMessage__String",
                   new HarmonyMethod(typeof(ChatCommands).GetMethod(nameof(ChatCommands.OnChat))), null);

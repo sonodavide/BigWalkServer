@@ -13,7 +13,8 @@ var flags = BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance|Bin
 string N(Type t) { try { return t.IsGenericType ? t.Name.Split('`')[0]+"<"+string.Join(",",t.GetGenericArguments().Select(N))+">" : t.Name; } catch { return "?"; } }
 if (pat == "--types") { foreach (var t in types) Console.WriteLine(t.FullName); return; }
 var rx = new System.Text.RegularExpressions.Regex(pat); var mrx = args.Length > 3 ? new System.Text.RegularExpressions.Regex(args[3]) : null;
-foreach (var t in types.Where(t => rx.IsMatch(t.FullName ?? ""))) {
+string FN(Type t) { try { return t.FullName ?? ""; } catch { return ""; } }
+foreach (var t in types.Where(t => rx.IsMatch(FN(t)))) {
   string bt = ""; try { bt = t.BaseType != null ? " : " + N(t.BaseType) : ""; } catch {}
   Console.WriteLine($"== {t.FullName}{bt}");
   try { foreach (var f in t.GetFields(flags)) if (mrx==null||mrx.IsMatch(f.Name)) if (!f.Name.StartsWith("NativeFieldInfoPtr") && !f.Name.StartsWith("NativeMethodInfoPtr")) Console.WriteLine($"  F {(f.IsStatic?"static ":"")}{N(f.FieldType)} {f.Name}"); } catch (Exception e) { Console.WriteLine("  !F " + e.Message); }

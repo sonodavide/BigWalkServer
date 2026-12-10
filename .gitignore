@@ -3,6 +3,9 @@ game/
 # Wine prefixes, logs and saves from local runs
 run/
 saves/
+# Docker: prefix, saves and logs
+data/
+.env
 server.env
 *.apk
 

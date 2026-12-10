@@ -1,0 +1,13 @@
+# Only the scripts and plugin/ go into the image. Never the game, saves or local settings.
+.git
+.claude/
+game/
+run/
+saves/
+data/
+server.env
+.env
+mod/bin/
+mod/obj/
+tools/*/out/
+**/*.apk

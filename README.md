@@ -101,6 +101,32 @@ All in `server.env` (created by `install.sh`; see `server.env.example`). Restart
 Advanced settings (autosave interval, physics rate, status log interval) are in
 `game/BepInEx/config/bigwalk.server.cfg`, created on first start. Values from `server.env` win over that file.
 
+## Docker
+
+Instead of installing Wine on the machine, you can run the server in a container (Debian with Wine and Xvfb).
+The image does not contain the game either: you still put your own copy in `./game`.
+
+```sh
+git clone https://github.com/sonodavide/BigWalkServer.git
+cd BigWalkServer
+# put the Big Walk folder here as ./game  (so ./game/Big Walk.exe exists), then:
+mkdir -p data
+# edit the settings (WORLD, PASSWORD, PLAYERS, ...) in docker-compose.yml
+docker compose up -d --build
+docker compose logs -f          # the server is up at SERVER READY
+```
+
+- The **first start takes several minutes**: the container installs BepInEx into `./game`, creates the Wine prefix,
+  and BepInEx prepares itself (it needs internet for this). Later starts take about a minute.
+- Your worlds are in **`./data/saves`**; Wine and Unity logs in `./data/logs`, the Wine prefix in `./data/prefix`.
+- `docker compose stop` (or `down`) **saves the world** and quits cleanly; it waits up to 90 s.
+  The container starts again by itself after a crash or a reboot (`restart: unless-stopped`).
+- It runs as user 1000:1000, so the files in `./game` and `./data` stay yours. If `id -u` says otherwise, put
+  `UID=...` and `GID=...` in a `.env` file next to `docker-compose.yml` (settings can go there too, e.g. `PORT=7778`).
+- Open **UDP 7777** (or your `PORT`) as above, in your provider's firewall too. Docker opens published ports itself
+  and usually bypasses `ufw`.
+- After a `git pull`, or to update the game: `docker compose up -d --build` (game updates: update `./game` first).
+
 ## Your worlds
 
 The server keeps its worlds in **`./saves`** (change it with `SAVE_DIR` in `server.env`), apart from any normal

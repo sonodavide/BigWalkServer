@@ -6,14 +6,9 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 cd "$HERE"
 
-# BepInEx is pinned on purpose: the plugin is built against be.755 (bleeding-edge builds change their API),
-# and every Big Walk mod on Thunderstore uses the same build. Upgrading is a deliberate change: new URL + hash,
-# rebuild, test. Each source is "url sha256 folder-inside-the-zip"; the first one that works is used.
-# Both contain the same files (checked byte for byte). Override with BEPINEX_URL + BEPINEX_SHA256 in server.env.
-BEPINEX_SOURCES=(
-  "https://thunderstore.io/package/download/BepInEx/BepInExPack_IL2CPP/6.0.755/ a3ec977c7760c6045b742a9bf3e59c7b11baa80b023f402ebdbff07bad6b0d96 BepInExPack"
-  "https://builds.bepinex.dev/projects/bepinex_be/755/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.755%2B3fab71a.zip 3616d6a67f5f595973ec4aa7bd7edaf7f799d5bb9926f7146a6dcc7b4abf478f ."
-)
+# BepInEx 6 be.755 from Thunderstore: the build the plugin is made for, and the one every Big Walk mod uses.
+# The version is in the URL, so a newer BepInEx on Thunderstore changes nothing here until you change it.
+BEPINEX_URL_DEFAULT="https://thunderstore.io/package/download/BepInEx/BepInExPack_IL2CPP/6.0.755/"
 APP_ID=1478500
 
 say()  { printf '\033[1m==> %s\033[0m\n' "$*"; }
@@ -25,10 +20,8 @@ esc()  { printf '%s' "$1" | sed -e 's/[&|]/\\&/g'; }
 
 [ -f server.env ] && . ./server.env
 GAME_DIR="${GAME_DIR:-$HERE/game}"
-if [ -n "${BEPINEX_URL:-}" ]; then
-  [ -n "${BEPINEX_SHA256:-}" ] || die "BEPINEX_URL is set: set BEPINEX_SHA256 too (sha256sum of that zip)."
-  BEPINEX_SOURCES=("$BEPINEX_URL $BEPINEX_SHA256 ${BEPINEX_SUBDIR:-.}")
-fi
+BEPINEX_URL="${BEPINEX_URL:-$BEPINEX_URL_DEFAULT}"
+BEPINEX_SUBDIR="${BEPINEX_SUBDIR:-BepInExPack}"   # folder inside the zip that holds winhttp.dll
 
 # ---------------------------------------------------------------- systemd service
 if [ "${1:-}" = "--service" ]; then
@@ -95,20 +88,13 @@ if [ -f "$GAME_DIR/BepInEx/core/BepInEx.Unity.IL2CPP.dll" ] && [ -f "$GAME_DIR/d
   echo "    Already installed"
 else
   tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
-  got=""
-  for src in "${BEPINEX_SOURCES[@]}"; do
-    read -r url sum sub <<<"$src"
-    echo "    from $url"
-    if ! curl -fL --progress-bar -o "$tmp/bepinex.zip" "$url"; then warn "Download failed, trying the next source."; continue; fi
-    if ! echo "$sum  $tmp/bepinex.zip" | sha256sum -c --quiet - 2>/dev/null; then warn "Checksum mismatch, not using this file."; continue; fi
-    got="$sub"; break
-  done
-  [ -n "$got" ] || die "Could not download BepInEx be.755 from any source."
+  echo "    from $BEPINEX_URL"
+  curl -fL --progress-bar -o "$tmp/bepinex.zip" "$BEPINEX_URL" || die "Could not download BepInEx."
   mkdir -p "$tmp/x"
   if command -v unzip >/dev/null; then unzip -q -o "$tmp/bepinex.zip" -d "$tmp/x"
   else python3 -c 'import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$tmp/bepinex.zip" "$tmp/x"; fi
-  [ -f "$tmp/x/$got/winhttp.dll" ] || die "Unexpected BepInEx archive layout (no $got/winhttp.dll)."
-  cp -a "$tmp/x/$got/." "$GAME_DIR/"
+  [ -f "$tmp/x/$BEPINEX_SUBDIR/winhttp.dll" ] || die "Unexpected BepInEx archive layout (no $BEPINEX_SUBDIR/winhttp.dll in the zip)."
+  cp -a "$tmp/x/$BEPINEX_SUBDIR/." "$GAME_DIR/"
   echo "    Done"
 fi
 

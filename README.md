@@ -72,9 +72,9 @@ The server and the players must run **the same game version**: when Big Walk upd
 
 1. Checks that Wine is installed.
 2. Checks the game folder (or downloads it with SteamCMD, `+@sSteamCmdForcePlatformType windows`, app 1478500).
-3. Downloads BepInEx 6 be.755 for IL2CPP x64 from [Thunderstore](https://thunderstore.io/c/big-walk/p/BepInEx/BepInExPack_IL2CPP/)
-   (or, if that fails, from [builds.bepinex.dev](https://builds.bepinex.dev/projects/bepinex_be)), checks its SHA-256 and unzips it into `./game`.
-   The version is pinned on purpose: the plugin is built against be.755, which is also what every Big Walk mod uses.
+3. Downloads [BepInExPack IL2CPP 6.0.755](https://thunderstore.io/c/big-walk/p/BepInEx/BepInExPack_IL2CPP/) from Thunderstore
+   and unzips it into `./game`. The version is pinned on purpose: the plugin is built against it, and it is what every
+   Big Walk mod uses. A newer BepInEx on Thunderstore changes nothing until you change the version in `install.sh`.
 4. Copies `plugin/BigWalkServer.dll` to `game/BepInEx/plugins/BigWalkServer/`.
 5. Writes `server.env` from your answers.
 6. Creates the Wine prefix in `./run/prefix`.

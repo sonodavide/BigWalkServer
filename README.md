@@ -123,8 +123,6 @@ docker compose logs -f          # the server is up at SERVER READY
   The container starts again by itself after a crash or a reboot (`restart: unless-stopped`).
 - It runs as user 1000:1000, so the files in `./game` and `./data` stay yours. If `id -u` says otherwise, put
   `UID=...` and `GID=...` in a `.env` file next to `docker-compose.yml` (settings can go there too, e.g. `PORT=7778`).
-- Open **UDP 7777** (or your `PORT`) as above, in your provider's firewall too. Docker opens published ports itself
-  and usually bypasses `ufw`.
 - After a `git pull`, or to update the game: `docker compose up -d --build` (game updates: update `./game` first).
 
 ## Your worlds

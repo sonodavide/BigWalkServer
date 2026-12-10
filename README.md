@@ -52,8 +52,9 @@ cd BigWalkServer
 sudo ./install.sh --service
 ```
 
-Then open **UDP 7777** in the server's firewall, and in your provider's firewall if it has one
-(`sudo ufw allow 7777/udp`, or `sudo firewall-cmd --permanent --add-port=7777/udp && sudo firewall-cmd --reload`).
+The server listens on **UDP 7777** by default (change it with `PORT`), and players must be able to reach it there:
+either forward the port on the server's router, or use a VPN such as Tailscale or
+ZeroTier and join with the server's VPN address.
 
 The **first start takes several minutes** while BepInEx prepares itself; later starts take about a minute.
 The server is up when its log says `SERVER READY`:
@@ -180,9 +181,14 @@ The plugin patches the game with Harmony, only when started with `-dedicated`:
   or **[Direct Connect](https://thunderstore.io/c/big-walk/p/KamRah/Direct_Connect/)** by KamRah.
 - Built on [BepInEx](https://github.com/BepInEx/BepInEx), [Il2CppInterop](https://github.com/BepInEx/Il2CppInterop) and [Harmony](https://github.com/pardeike/Harmony).
 
-Big Walk is © House House. This is an unofficial community project, not affiliated with or endorsed by House House.
-It contains no game files: you need your own copy of the game.
+## Disclaimer
+
+Big Walk is © House House. This project does not include the game or any of its files: bring your own,
+legally owned copy. It is an unofficial community tool for hosting your own game, and it is not affiliated
+with or endorsed by House House.
 
 ## License
 
-[MIT](LICENSE)
+The code and scripts in this repository are under the [MIT license](LICENSE). It covers only this project's own work:
+not Big Walk, and not BepInEx (LGPL-2.1) or its components, which `install.sh` downloads from their official source
+instead of shipping them here.

@@ -18,6 +18,8 @@ docker compose logs -f          # the server is up at SERVER READY
 
 - The **first start takes several minutes**. The container installs BepInEx into `./game`, creates the Wine prefix,
   and BepInEx prepares itself, which needs internet. Later starts take about a minute.
+  That first start uses about 6.5 GB of RAM + swap and keeps it: run `docker compose restart` once after
+  `SERVER READY`, then the server uses about 2.6 GB.
 - **Files:** worlds in `./data/saves`, Wine and Unity logs in `./data/logs`, the Wine prefix in `./data/prefix`.
 - **Stopping:** `docker compose stop` (or `down`) **saves the world** and quits cleanly; it waits up to 90 s.
   After a crash or a reboot the container starts again by itself (`restart: unless-stopped`).

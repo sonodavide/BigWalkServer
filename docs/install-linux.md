@@ -1,6 +1,6 @@
 # Install on Linux (Wine)
 
-For a Linux x86_64 machine or VPS. You need about 3 GB of free RAM and 5 GB of disk, and your own copy of Big Walk
+For a Linux x86_64 machine or VPS. You need about 3 GB of free RAM (6.5 GB of RAM + swap for the first start) and 5 GB of disk, and your own copy of Big Walk
 (the Windows build from Steam). ARM machines are not supported.
 
 ## Steps
@@ -26,7 +26,11 @@ sudo ./install.sh --service
 ```
 
 The **first start takes several minutes** while BepInEx prepares itself; later starts take about a minute.
-The server is up when the log says `SERVER READY`.
+The server is up when the log says `SERVER READY`. That first start uses about 6.5 GB and keeps it: **restart the server once**
+after it (`sudo systemctl restart bigwalk-server`), then it uses about 2.6 GB. If RAM + swap is less than that,
+`install.sh` warns and prints the commands to add a swap file. Without it, the first start is killed for lack of memory.
+
+Wine may print `it looks like wine32 is missing, you should install it`: ignore it, Big Walk is 64-bit only.
 
 | | Without the service | With the service |
 |---|---|---|
@@ -40,7 +44,7 @@ The worlds are in `./saves`. Settings are in `server.env` (see the [README](../R
 
 ## What install.sh does (for a manual install)
 
-1. Checks that `wine` is installed.
+1. Checks that `wine` is installed, and warns if RAM + swap is under about 7 GB.
 2. Checks that `game/Big Walk.exe` exists. With SteamCMD it can download the game:
    `steamcmd +@sSteamCmdForcePlatformType windows +force_install_dir "$PWD/game" +login <user> +app_update 1478500 validate +quit`.
 3. Downloads [BepInExPack IL2CPP 6.0.755](https://thunderstore.io/package/download/BepInEx/BepInExPack_IL2CPP/6.0.755/)

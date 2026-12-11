@@ -26,7 +26,8 @@ The world, saves and progress all live on the server.
 
 - A **Linux x86_64** machine (a VPS is fine) or a **Windows 10/11** PC. No GPU needed.
   ARM servers (for example Oracle's free tier) are not supported.
-- About **3 GB of free RAM** (the server uses about 2.6 GB) and **5 GB of disk**.
+- About **3 GB of free RAM** (the server uses about 2.6 GB) and **5 GB of disk**. The very first start needs more:
+  about **6.5 GB of RAM + swap** (see below).
 - **Your own copy of Big Walk** (the Windows build from Steam). This project does not include the game.
 
 ## Installation
@@ -42,6 +43,11 @@ either forward the port on the server's router, or use a VPN such as Tailscale o
 ZeroTier and join with the server's VPN address.
 The **first start takes several minutes** while BepInEx prepares itself; later starts take about a minute.
 The server is up when its log says `SERVER READY`.
+
+BepInEx prepares itself inside the game's own process, so that first start peaks at about **6.5 GB** and keeps
+most of it until the server stops. **Restart the server once** after the first `SERVER READY`; from then on it uses
+about 2.6 GB. With less RAM, add swap first (the Linux installer says how), or the first start is killed for lack of memory.
+The same happens again after a game update.
 
 The server and the players must run **the same game version**: when Big Walk updates, update `./game` too
 (see [When the game updates](#when-the-game-updates)).
@@ -96,7 +102,7 @@ Commands are not shown to other players.
 ## When the game updates
 
 1. Update the game files in `./game` on the server (copy them again, or re-run SteamCMD).
-2. Start the server: BepInEx notices the new game version and regenerates its files (slow first start again).
+2. Start the server: BepInEx notices the new game version and regenerates its files (slow first start again, with the same memory peak: restart it once afterwards).
 3. If the log shows `Patch target not found` or the server never gets to `SERVER READY`, the update changed something
    the plugin relies on: open an issue with the log.
 

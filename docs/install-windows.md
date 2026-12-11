@@ -10,7 +10,8 @@ The server runs natively on Windows 10 or 11, without Wine. You need about 3 GB 
    If `game\` is missing, the installer offers to copy it from Steam.
 3. Double-click **`windows\install.bat`**. It asks the world name, password and players.
 4. Double-click **`windows\start-server.bat`**. The window shows the log. The server is up when it says `SERVER READY`
-   (the first start takes several minutes).
+   (the first start takes several minutes). That first start uses a lot more memory (about 6.5 GB under Wine)
+   and keeps it: stop the server and start it again once.
 5. To stop: **Ctrl+C** in that window, or `windows\stop-server.bat`. Both save the world first.
 
 Players reach the server on **UDP 7777** (`PORT` in `server.env`). Allow it with `windows\install.bat -Firewall`

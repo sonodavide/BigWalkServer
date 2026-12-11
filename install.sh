@@ -61,9 +61,18 @@ fi
 # ---------------------------------------------------------------- 1. Wine
 say "Checking Wine"
 command -v wine >/dev/null || die "Wine is not installed. Debian/Ubuntu: sudo apt install wine64 xvfb    Fedora: sudo dnf install wine xorg-x11-server-Xvfb"
-echo "    $(wine --version)"
+echo "    $(wine --version 2>/dev/null)"
 if [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && ! command -v xvfb-run >/dev/null; then
   warn "No display and no xvfb-run: if the server fails to start, install Xvfb (package xvfb / xorg-x11-server-Xvfb)."
+fi
+# The first start (and the first after a game update) generates BepInEx's interop files inside the game process:
+# it peaks at about 6.5 GB and keeps that until restarted. Later starts use about 2.6 GB.
+mem_mb="$(awk '/^(MemTotal|SwapTotal):/ {kb += $2} END {print int(kb / 1024)}' /proc/meminfo 2>/dev/null || echo 0)"
+if [ "${mem_mb:-0}" -gt 0 ] && [ "$mem_mb" -lt 7000 ]; then
+  warn "RAM + swap is ${mem_mb} MB. The FIRST start needs about 6.5 GB (later ones about 2.6 GB), or it is killed for lack of memory."
+  echo "    Add swap before the first start, for example 4 GB:"
+  echo "        sudo fallocate -l 4G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile"
+  echo "        echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab    # keep it after a reboot"
 fi
 
 # ---------------------------------------------------------------- 2. Game files

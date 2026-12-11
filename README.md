@@ -10,18 +10,6 @@ Friends join by IP address and password.
 > worlds in `./saves` on Linux and Docker (tested on Windows), and that a wrong password is actually refused.
 > Please report what works for you.
 
-## How players join
-
-Big Walk has no "join by IP" screen of its own, so each player who joins installs one of these client mods
-(with [r2modman](https://thunderstore.io/c/big-walk/p/ebkr/r2modman/) or the Thunderstore app):
-
-- **[N2NDirectConnect](https://thunderstore.io/c/big-walk/p/lajilaji/N2NDirectConnect/)** by lajilaji: IPv4 address and password on the Join Game page.
-- **[Direct Connect](https://thunderstore.io/c/big-walk/p/KamRah/Direct_Connect/)** by KamRah: IPv4, IPv6 or domain name, with password.
-  It raises the network send rate to 60 and asks the host to use the same: this server always sends at 60.
-
-In the game: **Join Game**, type the server's address and the password, confirm.
-The world, saves and progress all live on the server.
-
 ## What you need
 
 - A **Linux x86_64** machine (a VPS is fine) or a **Windows 10/11** PC. No GPU needed.
@@ -51,6 +39,18 @@ The same happens again after a game update.
 
 The server and the players must run **the same game version**: when Big Walk updates, update `./game` too
 (see [When the game updates](#when-the-game-updates)).
+
+## How players join
+
+Big Walk has no "join by IP" screen of its own, so each player who joins installs one of these client mods
+(with [r2modman](https://thunderstore.io/c/big-walk/p/ebkr/r2modman/) or the Thunderstore app):
+
+- **[N2NDirectConnect](https://thunderstore.io/c/big-walk/p/lajilaji/N2NDirectConnect/)** by lajilaji: IPv4 address and password on the Join Game page.
+- **[Direct Connect](https://thunderstore.io/c/big-walk/p/KamRah/Direct_Connect/)** by KamRah: IPv4, IPv6 or domain name, with password.
+  It raises the network send rate to 60 and asks the host to use the same: this server always sends at 60.
+
+In the game: **Join Game**, type the server's address and the password, confirm.
+The world, saves and progress all live on the server.
 
 ## Settings
 

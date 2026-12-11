@@ -13,7 +13,12 @@ echo "Stop requested; waiting for the server to save and quit..."
 
 for _ in $(seq 1 60); do
   if [ -n "${MAINPID:-}" ]; then
-    kill -0 "$MAINPID" 2>/dev/null || { echo "Server stopped."; exit 0; }
+    if ! kill -0 "$MAINPID" 2>/dev/null; then
+      # The game has quit. Wine helpers (winedevice.exe) sometimes linger, and systemd would wait
+      # TimeoutStopSec for them: end this prefix's Wine processes now.
+      WINEPREFIX="${WINEPREFIX:-${RUN_DIR:-$HERE/run}/prefix}" wineserver -k 2>/dev/null || true
+      echo "Server stopped."; exit 0
+    fi
   elif [ ! -e "$STOP" ]; then
     sleep 10; echo "Server saved and is quitting."; exit 0
   fi

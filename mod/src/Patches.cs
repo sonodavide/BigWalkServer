@@ -58,8 +58,9 @@ internal static class Patches
             Post(typeof(HouseNetworkManager), nameof(HouseNetworkManager.OnServerAddPlayer), nameof(AfterAddPlayer));
 
             // Worlds in our own folder (-savedir) instead of the game's AppData folder.
-            Patch(typeof(SavePlatform), nameof(SavePlatform.GetSaveGameFolder), null,
-                  new HarmonyMethod(typeof(SaveFolder).GetMethod(nameof(SaveFolder.RedirectFolder))));
+            // GetSaveGameFolder itself was inlined by IL2CPP: see SaveFolder.
+            Patch(typeof(SavePlatform), nameof(SavePlatform.GetAllSaveDataJsonsInFolder), null,
+                  new HarmonyMethod(typeof(SaveFolder).GetMethod(nameof(SaveFolder.ListFromSaveDir))));
             Patch(typeof(SavePlatform), nameof(SavePlatform.GetPathForName), null,
                   new HarmonyMethod(typeof(SaveFolder).GetMethod(nameof(SaveFolder.RedirectFile))));
 

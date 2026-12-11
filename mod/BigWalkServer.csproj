@@ -9,6 +9,8 @@
     <CheckEolTargetFramework>false</CheckEolTargetFramework>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <!-- Keep the local build path out of the DLL (it would embed /home/<user>/...). -->
+    <PathMap>$(MSBuildProjectDirectory)=/src</PathMap>
     <GameDir>$(MSBuildThisFileDirectory)../game</GameDir>
   </PropertyGroup>
   <ItemGroup>

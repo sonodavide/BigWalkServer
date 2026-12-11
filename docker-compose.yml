@@ -1,0 +1,29 @@
+# Big Walk dedicated server in Docker.
+#   1. Put your Big Walk folder in ./game (so ./game/Big Walk.exe exists) and run: mkdir -p data
+#   2. Edit the settings below, then: docker compose up -d --build
+#   3. docker compose logs -f   (ready at "SERVER READY"; the first start takes several minutes)
+# Values written as ${NAME:-default} can also be set in a .env file next to this one (NAME=value).
+services:
+  bigwalk:
+    build: .
+    image: bigwalk-server
+    # Run as your own user, so the files in ./game and ./data stay yours.
+    # Shells don't export UID and GID: if `id -u` is not 1000, put UID=... and GID=... in .env.
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      WORLD: "${WORLD:-Server World}"   # save slot to host; created on first start if it doesn't exist
+      PASSWORD: "${PASSWORD:-changeme}" # what friends type to join; CHANGE IT (write $ as $$)
+      PLAYERS: "${PLAYERS:-4}"          # 2, 3 or 4: puzzle versions the world uses (4 = the game's "4+")
+      MAXPLAYERS: "${MAXPLAYERS:-}"     # people connected at once ([Server] not counted); empty = same as PLAYERS
+      PORT: "${PORT:-7777}"             # UDP; the port mapping below follows it
+      TICKRATE: "${TICKRATE:-60}"       # server fps with players online (network sends 60/s, which needs 60)
+      IDLEFPS: "${IDLEFPS:-5}"          # server fps while nobody is online
+    ports:
+      - "${PORT:-7777}:${PORT:-7777}/udp"
+    volumes:
+      - ./game:/game    # your copy of Big Walk; BepInEx is installed into it on first start
+      - ./data:/data    # saves/, logs/, the Wine prefix
+    restart: unless-stopped
+    # docker stop sends SIGTERM: the entrypoint asks the server to save and quit, and kills it after 80 s.
+    stop_grace_period: 90s
+    init: false         # the entrypoint is PID 1 and handles the signals itself

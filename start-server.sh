@@ -6,7 +6,8 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 [ -f "$HERE/server.env" ] && . "$HERE/server.env"
 
 GAME_DIR="${GAME_DIR:-$HERE/game}"
-export WINEPREFIX="${WINEPREFIX:-$HERE/run/prefix}"
+RUN_DIR="${RUN_DIR:-$HERE/run}"  # Unity log and the default Wine prefix
+export WINEPREFIX="${WINEPREFIX:-$RUN_DIR/prefix}"
 PORT="${PORT:-7777}"
 PASSWORD="${PASSWORD:-}"
 PLAYERS="${PLAYERS:-4}"          # 2-4: what the world is tuned for
@@ -18,7 +19,7 @@ IDLEFPS="${IDLEFPS:-5}"          # server fps while nobody is online (0 = off)
 
 export WINEARCH=win64 WINEDEBUG=-all
 export WINEDLLOVERRIDES="winhttp=n,b;mscoree=;mshtml="
-mkdir -p "$HERE/run" "$SAVE_DIR"
+mkdir -p "$RUN_DIR" "$SAVE_DIR"
 echo 1478500 > "$GAME_DIR/steam_appid.txt"
 # Keep the installed plugin in step with the one in this folder (after a git pull, for example).
 if [ -f "$HERE/plugin/BigWalkServer.dll" ]; then
@@ -27,7 +28,7 @@ if [ -f "$HERE/plugin/BigWalkServer.dll" ]; then
 fi
 
 args=(-batchmode -nographics -dedicated -nosteam -port "$PORT" -players "$PLAYERS" -maxplayers "$MAXPLAYERS" -world "$WORLD" -tickrate "$TICKRATE" -idlefps "$IDLEFPS"
-      -logFile "$(winepath -w "$HERE/run/unity.log" 2>/dev/null || echo 'Z:\tmp\bigwalk-unity.log')")
+      -logFile "$(winepath -w "$RUN_DIR/unity.log" 2>/dev/null || echo 'Z:\tmp\bigwalk-unity.log')")
 [ -n "$PASSWORD" ] && args+=(-password "$PASSWORD")
 # winepath started a wineserver (and on the first run created the prefix). Let it exit: the prefix is then complete,
 # and with no display the game must not join it ("Failed to create batch mode window" under xvfb-run).

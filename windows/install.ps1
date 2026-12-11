@@ -108,7 +108,37 @@ if ($GameDir -match '\\steamapps\\common\\') {
 }
 Write-Host '    Found Big Walk.exe'
 
-# ---------------------------------------------------------------- 2. BepInEx
+# ---------------------------------------------------------------- 2. Visual C++ runtime
+# The game's Epic Online Services and voice libraries need it. Steam installs it with the game, a fresh
+# Windows does not have it: without it players stay on "connecting".
+Write-Step 'Checking the Microsoft Visual C++ runtime (2015-2022, x64)'
+$sys = Join-Path $env:SystemRoot 'System32'
+function Test-VcRuntime { -not (@('vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll') | Where-Object { -not (Test-Path -LiteralPath (Join-Path $sys $_)) }) }
+if (Test-VcRuntime) {
+    Write-Host '    Already installed'
+} else {
+    $url = 'https://aka.ms/vs/17/release/vc_redist.x64.exe'
+    $vc = Join-Path ([IO.Path]::GetTempPath()) 'vc_redist.x64.exe'
+    Write-Host "    Not installed: downloading it from $url"
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    $oldProgress = $ProgressPreference
+    $ProgressPreference = 'SilentlyContinue'
+    try { Invoke-WebRequest -Uri $url -OutFile $vc -UseBasicParsing }
+    catch { Stop-Script "Could not download the Visual C++ runtime: $($_.Exception.Message)`n    Install it by hand from $url and run windows\install.bat again." }
+    finally { $ProgressPreference = $oldProgress }
+    Write-Host '    Installing (Windows may ask for administrator permission)...'
+    $p = Start-Process -FilePath $vc -ArgumentList '/install', '/passive', '/norestart' -PassThru
+    $null = $p.Handle
+    $p.WaitForExit()
+    Remove-Item -LiteralPath $vc -Force -ErrorAction SilentlyContinue
+    # 3010: installed, a restart is pending; 1638: a newer version is already there.
+    if (-not (Test-VcRuntime) -and $p.ExitCode -notin 0, 3010, 1638) {
+        Stop-Script "The Visual C++ runtime did not install (exit code $($p.ExitCode)). Install it by hand from $url and run windows\install.bat again."
+    }
+    Write-Host '    Done'
+}
+
+# ---------------------------------------------------------------- 3. BepInEx
 Write-Step 'Installing BepInEx 6 (be.755)'
 if ((Test-Path -LiteralPath (Join-Path $GameDir 'BepInEx\core\BepInEx.Unity.IL2CPP.dll')) -and
     (Test-Path -LiteralPath (Join-Path $GameDir 'dotnet\coreclr.dll'))) {
@@ -142,7 +172,7 @@ if ((Test-Path -LiteralPath (Join-Path $GameDir 'BepInEx\core\BepInEx.Unity.IL2C
     Write-Host '    Done'
 }
 
-# ---------------------------------------------------------------- 3. Plugin
+# ---------------------------------------------------------------- 4. Plugin
 Write-Step 'Installing the BigWalkServer plugin'
 # Files downloaded with a browser (a repository zip) are blocked by Windows until unblocked.
 Get-ChildItem -LiteralPath $PSScriptRoot, (Split-Path -Parent $PluginDll) -File -ErrorAction SilentlyContinue |
@@ -150,7 +180,7 @@ Get-ChildItem -LiteralPath $PSScriptRoot, (Split-Path -Parent $PluginDll) -File 
 if (-not (Install-Plugin $GameDir)) { Stop-Script 'plugin\BigWalkServer.dll is missing from this folder.' }
 Write-Host '    Done'
 
-# ---------------------------------------------------------------- 4. Settings
+# ---------------------------------------------------------------- 5. Settings
 function Read-Answer([string]$Question, [string]$Default) {
     $p = $Question
     if ($Default -ne '') { $p += " [$Default]" }
